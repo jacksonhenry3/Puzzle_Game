@@ -1,8 +1,5 @@
 "use strict";
 
-// Board is SIZE x SIZE tiles.
-var SIZE = 6;
-
 // The rainbow, in click order. Index 0 (red) is the solved color.
 var COLORS = [
 	[255, 102, 99],  // red

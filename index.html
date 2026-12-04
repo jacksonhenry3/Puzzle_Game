@@ -15,10 +15,10 @@
         <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@700&family=Roboto+Slab:wght@400;700&display=swap" rel="stylesheet">
 
         <!-- Bootstrap 3 (grid only) -->
-        <link href="css/bootstrap.min.css?v=2" rel="stylesheet">
+        <link href="css/bootstrap.min.css?v=3" rel="stylesheet">
 
         <!-- compiled from css/Sass/main.scss -->
-        <link href="css/css/main.css?v=2" rel="stylesheet">
+        <link href="css/css/main.css?v=3" rel="stylesheet">
     </head>
     <body>
         <div class="container-fluid">
@@ -39,12 +39,7 @@
         </div>
 
         <main class="row content" id="game" aria-label="Puzzle board">
-            <div class="col-xs-2" id="col0"></div>
-            <div class="col-xs-2" id="col1"></div>
-            <div class="col-xs-2" id="col2"></div>
-            <div class="col-xs-2" id="col3"></div>
-            <div class="col-xs-2" id="col4"></div>
-            <div class="col-xs-2" id="col5"></div>
+            <div id="board"></div>
         </main>
 
         <div id="backdrop"></div>
@@ -53,7 +48,30 @@
             <h2 id="settings-title" class="sr-only">Settings</h2>
             <label class="setting" for="starting-level">Starting level</label>
             <input type="range" min="1" max="10" value="1" step="1" class="slider" id="starting-level">
-            <output id="level-bubble" for="starting-level">1</output>
+            <output class="bubble" id="level-bubble" for="starting-level">1</output>
+
+            <fieldset class="shapes">
+                <legend class="setting">Shape</legend>
+                <label class="check radio">
+                    <input type="radio" name="shape" value="hex" checked>
+                    <span class="checkmark"></span>
+                    Hexagons
+                </label>
+                <label class="check radio">
+                    <input type="radio" name="shape" value="square">
+                    <span class="checkmark"></span>
+                    Squares
+                </label>
+                <label class="check radio">
+                    <input type="radio" name="shape" value="tri">
+                    <span class="checkmark"></span>
+                    Triangles
+                </label>
+            </fieldset>
+
+            <label class="setting" for="side-length">Side length</label>
+            <input type="range" min="3" max="9" value="6" step="1" class="slider" id="side-length">
+            <output class="bubble" id="side-bubble" for="side-length">6</output>
 
             <label class="setting" for="volume">Volume</label>
             <input type="range" min="0" max="0.25" value="0.07" step="0.001" class="slider" id="volume">
@@ -71,10 +89,11 @@
             <h2 id="instructions-title" class="sr-only">Instructions</h2>
             <ol>
                 <li>The goal is to make all tiles red.</li>
-                <li>Click a tile to move it, and every tile in its row and column, to the next color in the rainbow.</li>
+                <li id="rule">Click a tile to move it, and every tile on the three straight lines through it, to the next color in the rainbow.</li>
                 <li>Right-click or long-press a tile to go back one color instead.</li>
                 <li>When every tile is red, the next level begins automatically.</li>
-                <li>The level number is the fewest clicks that solve the puzzle (you can use more).</li>
+                <li id="level-rule">The level number is how many clicks scrambled the puzzle, so that many always solve it. Sometimes fewer will.</li>
+                <li>Hover over a tile to see which tiles it will change. In Settings you can pick hexagons, squares or triangles and the size of the board.</li>
                 <li>Turn on <em>Show numbers</em> in Settings to see how many steps each tile is from red.</li>
             </ol>
             <hr>
@@ -82,10 +101,11 @@
             <button type="button" class="button done">Done</button>
         </section>
 
-        <script src="js/utilities.js?v=2"></script>
-        <script src="js/sound.js?v=2"></script>
-        <script src="js/grid_square.js?v=2"></script>
-        <script src="js/board.js?v=2"></script>
-        <script src="js/game.js?v=2"></script>
+        <script src="js/utilities.js?v=3"></script>
+        <script src="js/sound.js?v=3"></script>
+        <script src="js/grid.js?v=3"></script>
+        <script src="js/grid_square.js?v=3"></script>
+        <script src="js/board.js?v=3"></script>
+        <script src="js/game.js?v=3"></script>
     </body>
 </html>

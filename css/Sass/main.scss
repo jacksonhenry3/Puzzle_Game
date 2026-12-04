@@ -36,11 +36,6 @@ h1 {
   text-align: center;
 }
 
-.col-xs-2 {
-  margin: 0;
-  padding: 0;
-}
-
 // ---- Board ----
 
 .content {
@@ -54,32 +49,33 @@ h1 {
   margin-bottom: 5vh;
 }
 
+#board {
+  position: relative;
+  // Turning tiles poke past the board's edge mid-spin; keep the page from
+  // growing a scrollbar for that moment.
+  overflow: hidden;
+}
+
+// Tiles are placed by js/board.js. The outer element stays put and casts the
+// shadow; .tile_body (the darker edge) and .tile_face spin; .tile_number does not.
+$hex-shape: polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%);
+$tri-up-shape: polygon(50% 0%, 100% 100%, 0% 100%);
+$tri-down-shape: polygon(0% 0%, 100% 0%, 50% 100%);
+$edge: .3vmin;
+
 .grid_square {
+  position: absolute;
   font-family: 'Roboto Slab', serif;
-  margin: 1vmin;
-  aspect-ratio: 1 / 1;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: $radius;
-  border: .25vmin solid;
-  box-shadow: .3vmin .3vmin 0 0;
   cursor: pointer;
-  transform: rotateY(0deg);
-  // Swap the color halfway through the flip, when the tile is edge-on.
-  transition: all $transition-time linear, background 0s linear $transition-time * .5;
+  // drop-shadow follows the clipped shape; with no color it uses currentColor.
+  filter: drop-shadow(.3vmin .3vmin 0);
+  transition: filter .05s linear;
   touch-action: manipulation;
   -webkit-touch-callout: none;
   -webkit-tap-highlight-color: transparent;
 
-  div {
-    font-size: 8vmin;
-    line-height: 1;
-    transition: transform $transition-time linear;
-  }
-
   &:active {
-    box-shadow: 0 0 0 0;
+    filter: none;
   }
 
   &:focus {
@@ -90,6 +86,129 @@ h1 {
     outline: .6vmin solid $blue-darker;
     outline-offset: .4vmin;
   }
+}
+
+.tile_body,
+.tile_face {
+  position: absolute;
+  // Swap the color halfway through the turn.
+  transition: transform $transition-time linear, background 0s linear $transition-time * .5;
+}
+
+.tile_body {
+  inset: 0;
+}
+
+.tile_face {
+  inset: $edge;
+}
+
+// White wash over the face: light for the tiles a click would change,
+// stronger for the tile under the pointer.
+.tile_face::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: white;
+  opacity: 0;
+  transition: opacity .08s linear;
+}
+
+.highlight .tile_face::after {
+  opacity: .18;
+}
+
+.source .tile_face::after {
+  opacity: .32;
+}
+
+.tile_number {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  line-height: 1;
+  color: rgba(0, 0, 0, .45);
+  pointer-events: none;
+}
+
+.square {
+  .tile_body {
+    border-radius: $radius;
+  }
+
+  .tile_face {
+    border-radius: $radius - $edge;
+  }
+}
+
+.hex {
+  .tile_body,
+  .tile_face {
+    clip-path: $hex-shape;
+  }
+
+  .tile_face {
+    // Insets that leave an edge of the same width on all six sides.
+    inset: $edge * 1.155 $edge;
+  }
+}
+
+.tri {
+  // Insets that leave an edge of the same width on all three sides: the
+  // point moves in twice as far as the flat side, the sides by root 3.
+  .tile_face {
+    left: $edge * 1.732;
+    right: $edge * 1.732;
+  }
+
+  &.up {
+    .tile_body,
+    .tile_face {
+      clip-path: $tri-up-shape;
+    }
+
+    // Spin about the middle of the triangle, not the middle of its box.
+    .tile_body {
+      transform-origin: 50% 66.67%;
+    }
+
+    .tile_face {
+      top: $edge * 2;
+      bottom: $edge;
+    }
+
+    .tile_number {
+      top: 66.67%;
+    }
+  }
+
+  &.down {
+    .tile_body,
+    .tile_face {
+      clip-path: $tri-down-shape;
+    }
+
+    .tile_body {
+      transform-origin: 50% 33.33%;
+    }
+
+    .tile_face {
+      top: $edge;
+      bottom: $edge * 2;
+    }
+
+    .tile_number {
+      top: 33.33%;
+    }
+  }
+}
+
+// While a new board is being placed, nothing animates.
+.no-anim,
+.no-anim * {
+  transition: none !important;
 }
 
 // ---- Buttons ----
@@ -248,13 +367,30 @@ h1 {
   }
 }
 
-#level-bubble {
+.bubble {
   display: inline-block;
   margin: 3px;
   padding: 4px 12px;
   color: white;
   background: $blue;
   border-radius: 4px;
+}
+
+.shapes {
+  margin: 0;
+  padding: 0;
+  border: 0;
+
+  legend {
+    width: 100%;
+    color: inherit;
+    border: 0;
+  }
+
+  .check {
+    display: inline-block;
+    margin: 0 .6em 10px;
+  }
 }
 
 // Custom checkbox: the real input is hidden, .checkmark is drawn instead.
@@ -312,5 +448,23 @@ h1 {
   input:focus-visible ~ .checkmark {
     outline: 3px solid $blue-darker;
     outline-offset: 2px;
+  }
+}
+
+// Radio buttons share the checkbox look, round with a dot.
+.check.radio {
+  .checkmark {
+    border-radius: 50%;
+
+    &:after {
+      left: .25em;
+      top: .25em;
+      width: .5em;
+      height: .5em;
+      border: 0;
+      border-radius: 50%;
+      background: white;
+      transform: none;
+    }
   }
 }

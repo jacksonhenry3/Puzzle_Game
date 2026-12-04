@@ -24,11 +24,6 @@ h1 {
   text-align: center;
 }
 
-.col-xs-2 {
-  margin: 0;
-  padding: 0;
-}
-
 .content {
   width: 95vmin;
   border: 0.5vmin solid rgb(148, 183, 227);
@@ -40,30 +35,23 @@ h1 {
   margin-bottom: 5vh;
 }
 
+#board {
+  position: relative;
+  overflow: hidden;
+}
+
 .grid_square {
+  position: absolute;
   font-family: "Roboto Slab", serif;
-  margin: 1vmin;
-  aspect-ratio: 1/1;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 2vmin;
-  border: 0.25vmin solid;
-  box-shadow: 0.3vmin 0.3vmin 0 0;
   cursor: pointer;
-  transform: rotateY(0deg);
-  transition: all 0.3s linear, background 0s linear 0.15s;
+  filter: drop-shadow(0.3vmin 0.3vmin 0);
+  transition: filter 0.05s linear;
   touch-action: manipulation;
   -webkit-touch-callout: none;
   -webkit-tap-highlight-color: transparent;
 }
-.grid_square div {
-  font-size: 8vmin;
-  line-height: 1;
-  transition: transform 0.3s linear;
-}
 .grid_square:active {
-  box-shadow: 0 0 0 0;
+  filter: none;
 }
 .grid_square:focus {
   outline: none;
@@ -71,6 +59,101 @@ h1 {
 .grid_square:focus-visible {
   outline: 0.6vmin solid rgb(20.1307189542%, 45.2941176471%, 76.9281045752%);
   outline-offset: 0.4vmin;
+}
+
+.tile_body,
+.tile_face {
+  position: absolute;
+  transition: transform 0.3s linear, background 0s linear 0.15s;
+}
+
+.tile_body {
+  inset: 0;
+}
+
+.tile_face {
+  inset: 0.3vmin;
+}
+
+.tile_face::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: white;
+  opacity: 0;
+  transition: opacity 0.08s linear;
+}
+
+.highlight .tile_face::after {
+  opacity: 0.18;
+}
+
+.source .tile_face::after {
+  opacity: 0.32;
+}
+
+.tile_number {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  line-height: 1;
+  color: rgba(0, 0, 0, 0.45);
+  pointer-events: none;
+}
+
+.square .tile_body {
+  border-radius: 2vmin;
+}
+.square .tile_face {
+  border-radius: 1.7vmin;
+}
+
+.hex .tile_body,
+.hex .tile_face {
+  clip-path: polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%);
+}
+.hex .tile_face {
+  inset: 0.3465vmin 0.3vmin;
+}
+
+.tri .tile_face {
+  left: 0.5196vmin;
+  right: 0.5196vmin;
+}
+.tri.up .tile_body,
+.tri.up .tile_face {
+  clip-path: polygon(50% 0%, 100% 100%, 0% 100%);
+}
+.tri.up .tile_body {
+  transform-origin: 50% 66.67%;
+}
+.tri.up .tile_face {
+  top: 0.6vmin;
+  bottom: 0.3vmin;
+}
+.tri.up .tile_number {
+  top: 66.67%;
+}
+.tri.down .tile_body,
+.tri.down .tile_face {
+  clip-path: polygon(0% 0%, 100% 0%, 50% 100%);
+}
+.tri.down .tile_body {
+  transform-origin: 50% 33.33%;
+}
+.tri.down .tile_face {
+  top: 0.3vmin;
+  bottom: 0.6vmin;
+}
+.tri.down .tile_number {
+  top: 33.33%;
+}
+
+.no-anim,
+.no-anim * {
+  transition: none !important;
 }
 
 .button {
@@ -208,13 +291,28 @@ h1 {
   cursor: pointer;
 }
 
-#level-bubble {
+.bubble {
   display: inline-block;
   margin: 3px;
   padding: 4px 12px;
   color: white;
   background: rgb(148, 183, 227);
   border-radius: 4px;
+}
+
+.shapes {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.shapes legend {
+  width: 100%;
+  color: inherit;
+  border: 0;
+}
+.shapes .check {
+  display: inline-block;
+  margin: 0 0.6em 10px;
 }
 
 .check {
@@ -265,4 +363,18 @@ h1 {
 .check input:focus-visible ~ .checkmark {
   outline: 3px solid rgb(20.1307189542%, 45.2941176471%, 76.9281045752%);
   outline-offset: 2px;
+}
+
+.check.radio .checkmark {
+  border-radius: 50%;
+}
+.check.radio .checkmark:after {
+  left: 0.25em;
+  top: 0.25em;
+  width: 0.5em;
+  height: 0.5em;
+  border: 0;
+  border-radius: 50%;
+  background: white;
+  transform: none;
 }

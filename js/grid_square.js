@@ -1,30 +1,44 @@
 "use strict";
 
-// One tile on the board. `col`/`row` are its position; `colorIndex` indexes COLORS.
-function Tile(col, row, onActivate) {
-	this.col = col;
-	this.row = row;
+// One tile on the board. `index` is its place in the grid's list of cells,
+// `colorIndex` indexes COLORS.
+//
+// The outer element holds the tile's place on the board and its shadow and
+// does not turn, so the shadow always falls the same way. Inside it, the body
+// (the darker edge) and the inner face spin with each step, and the number
+// sits on top without spinning so it stays readable.
+function Tile(index, cell, turn, handlers) {
+	this.index = index;
+	this.cell = cell;
+	this.turn = turn;
 	this.colorIndex = 0;
-	this.hAngle = 0;
-	this.vAngle = 0;
-	this.zAngle = 0;
-	this.hFlips = 0;
-	this.vFlips = 0;
+	this.angle = 0;
 
 	this.element = document.createElement("div");
-	this.element.className = "grid_square";
+	this.element.className = "grid_square " + cell.kind;
 	this.element.tabIndex = 0;
 	this.element.setAttribute("role", "button");
-	this.textElement = document.createElement("div");
-	this.element.appendChild(this.textElement);
-	document.getElementById("col" + col).appendChild(this.element);
 
-	this.bindInput(onActivate);
+	this.body = document.createElement("div");
+	this.body.className = "tile_body";
+	this.face = document.createElement("div");
+	this.face.className = "tile_face";
+	this.body.appendChild(this.face);
+
+	this.number = document.createElement("div");
+	this.number.className = "tile_number";
+
+	this.element.appendChild(this.body);
+	this.element.appendChild(this.number);
+
+	this.bindInput(handlers);
 	this.redraw(false);
 }
 
 // Click/tap = forward; right-click, long-press or Shift+Enter = backward.
-Tile.prototype.bindInput = function (onActivate) {
+// Hovering with a mouse, or focusing with the keyboard, shows what a click
+// would change.
+Tile.prototype.bindInput = function (handlers) {
 	var self = this;
 	var el = this.element;
 	var LONG_PRESS_MS = 450;
@@ -43,7 +57,7 @@ Tile.prototype.bindInput = function (onActivate) {
 		pressTimer = setTimeout(function () {
 			pressTimer = null;
 			longPressed = true;
-			onActivate(self, -1);
+			handlers.activate(self, -1);
 		}, LONG_PRESS_MS);
 	});
 	el.addEventListener("pointerup", cancelPress);
@@ -52,70 +66,80 @@ Tile.prototype.bindInput = function (onActivate) {
 
 	el.addEventListener("click", function () {
 		if (longPressed) { longPressed = false; return; }
-		onActivate(self, 1);
+		handlers.activate(self, 1);
 	});
 
 	el.addEventListener("contextmenu", function (e) {
 		e.preventDefault();
 		// Android sends contextmenu on long-press too; don't undo twice.
 		if (longPressed) { return; }
-		onActivate(self, -1);
+		handlers.activate(self, -1);
 	});
 
 	el.addEventListener("keydown", function (e) {
 		if (e.key === "Enter" || e.key === " ") {
 			e.preventDefault();
-			onActivate(self, e.shiftKey ? -1 : 1);
+			handlers.activate(self, e.shiftKey ? -1 : 1);
 		}
 	});
+
+	// Only a mouse hovers; a touch would leave the highlight stuck on.
+	el.addEventListener("pointerenter", function (e) {
+		if (e.pointerType === "mouse") { handlers.hover(self, true); }
+	});
+	el.addEventListener("pointerleave", function (e) {
+		if (e.pointerType === "mouse") { handlers.hover(self, false); }
+	});
+	el.addEventListener("focus", function () {
+		if (el.matches(":focus-visible")) { handlers.hover(self, true); }
+	});
+	el.addEventListener("blur", function () { handlers.hover(self, false); });
 };
 
-// Shift this tile `delta` steps along the rainbow and spin it in direction `dir`.
-// dir is "right", "left", "up", "down", or "" for the tile that was clicked.
-Tile.prototype.step = function (dir, delta, showNumbers) {
-	var flip = delta > 0 ? 180 : -180;
+// Place the tile's box on the board, in pixels.
+Tile.prototype.place = function (left, top, width, height) {
+	var s = this.element.style;
+	s.left = left + "px";
+	s.top = top + "px";
+	s.width = width + "px";
+	s.height = height + "px";
+	this.number.style.fontSize = (Math.min(width, height) * 0.45) + "px";
+};
+
+// Shift this tile `delta` steps along the rainbow, spinning it one turn in the
+// direction of the change.
+Tile.prototype.step = function (delta, showNumbers) {
 	this.colorIndex = mod(this.colorIndex + delta, COLORS.length);
-
-	if (dir === "right" || dir === "left") {
-		var sign = (dir === "right" ? -1 : 1) * (this.vFlips % 2 === 0 ? 1 : -1);
-		this.hFlips += 1;
-		this.hAngle += sign * flip;
-	} else if (dir === "up") {
-		this.vFlips += 1;
-		this.vAngle += flip;
-	} else if (dir === "down") {
-		this.vFlips += 1;
-		this.vAngle -= flip;
-	} else {
-		this.zAngle += 360;
-	}
-
+	this.angle += (delta > 0 ? 1 : -1) * this.turn;
 	this.redraw(showNumbers);
 	Sound.click();
 };
 
-// Back to red without a sound, with one spin so the change is visible.
+// Back to red without a sound, with one full spin so the change is visible.
 Tile.prototype.reset = function (showNumbers) {
 	if (this.colorIndex === 0) { return; }
 	this.colorIndex = 0;
-	this.zAngle += 360;
+	this.angle += 360;
 	this.redraw(showNumbers);
+};
+
+// `on` lights the tile as one a click would change; `source` marks the tile
+// that click would land on.
+Tile.prototype.highlight = function (on, source) {
+	this.element.classList.toggle("highlight", on);
+	this.element.classList.toggle("source", on && source);
 };
 
 Tile.prototype.redraw = function (showNumbers) {
 	var color = COLORS[this.colorIndex];
 	var clicksToRed = mod(-this.colorIndex, COLORS.length);
-	var transform = "perspective(300px) rotateX(" + this.vAngle + "deg) rotateY(" +
-		this.hAngle + "deg) rotateZ(" + this.zAngle + "deg)";
 
-	this.element.style.background = rgb(color);
-	// The border and shadow use currentColor, so this sets their color.
+	this.face.style.background = rgb(color);
+	this.body.style.background = darken(color);
+	// The shadow uses currentColor, so this sets its color.
 	this.element.style.color = darken(color);
-	this.element.style.transform = transform;
-	this.element.style.boxShadow = ((this.hFlips % 2 ? -1 : 1) * 0.3) + "vmin " +
-		((this.vFlips % 2 ? -1 : 1) * 0.3) + "vmin 0px 0px";
-	this.textElement.style.transform = transform;
-	this.textElement.textContent = showNumbers && clicksToRed ? String(clicksToRed) : "";
+	this.body.style.transform = "rotate(" + this.angle + "deg)";
+	this.number.textContent = showNumbers && clicksToRed ? String(clicksToRed) : "";
 	this.element.setAttribute("aria-label", clicksToRed === 0
 		? "Tile solved"
 		: "Tile, " + clicksToRed + " click" + (clicksToRed === 1 ? "" : "s") + " from red");
