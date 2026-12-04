@@ -2,104 +2,90 @@
 <html lang="en">
     <head>
         <meta charset="utf-8">
-        <meta http-equiv="X-UA-Compatible" content="IE=edge">
         <meta name="viewport" content="width=device-width, initial-scale=1">
-        <meta name = "theme-color" content = "rgb(66,192,150)">
-        <link rel="icon" 
-      type="image/png" 
-      href="icon.png">
-      <link rel="apple-touch-icon" href="icon.png">
+        <meta name="theme-color" content="rgb(66,192,150)">
+        <meta name="description" content="Trying Tile: a color puzzle. Turn every tile red.">
+        <link rel="icon" type="image/png" href="icon.png">
+        <link rel="apple-touch-icon" href="icon.png">
         <title>Trying Tile</title>
 
         <!-- fonts -->
-        <link href='https://fonts.googleapis.com/css?family=Roboto+Slab:400,100,700' rel='stylesheet' type='text/css'>
-        <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@700&display=swap" rel="stylesheet">
+        <link rel="preconnect" href="https://fonts.googleapis.com">
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@700&family=Roboto+Slab:wght@400;700&display=swap" rel="stylesheet">
 
-
-        <!-- Bootstrap -->
+        <!-- Bootstrap 3 (grid only) -->
         <link href="css/bootstrap.min.css" rel="stylesheet">
 
-        <!-- my styles -->
+        <!-- compiled from css/Sass/main.scss -->
         <link href="css/css/main.css" rel="stylesheet">
-
-        <script type="text/javascript" src="https://code.jquery.com/jquery-1.10.2.min.js"></script>
-
     </head>
-    <body onclick="">
-        <div class="container-fluid black">
-            <div class="row" id = "header">
-                <h1> Trying Tile </h1>
-            </div>
-            <div class="row">
-                
-                <div class="col-sm-4" >
-                    <label class = "button" id = "Instructions"> Instructions</label>
+    <body>
+        <div class="container-fluid">
+            <header class="row" id="header">
+                <h1>Trying Tile</h1>
+            </header>
+            <nav class="row">
+                <div class="col-sm-4">
+                    <button type="button" class="button" id="open-instructions">Instructions</button>
                 </div>
-                <div class="col-sm-4" >
-                    <label class = "button" id = "Start"> Start</label>
+                <div class="col-sm-4">
+                    <button type="button" class="button" id="start">Start</button>
                 </div>
-                <div class="col-sm-4 ">
-                    <label class = "button" id = "Settings"> Settings</label>
+                <div class="col-sm-4">
+                    <button type="button" class="button" id="open-settings">Settings</button>
                 </div>
-            </div>
-            <div class = "row settings-cont">
-                <div class="col-sm-1"></div>
-                <div class="col-sm-10" id = "settings" class = "set">
-                    <h2>Starting Level</h2>
-                    <input type="range" min="1" max="10" value="0" step="1" class="slider" id="dificulty">
-                    <output id="bubble">1</output>
-                    <h2>Volume</h2>
-                    <input type="range" min="0" max=".25" value=".07" step=".001" class="slider" id="click_volume">
-                    <!-- h2>music</h2>
-                    <input type="range" min="1" max="12" value="3" step="1" class="slider" id="click_volume"> -->
-                    <label class="container check" onclick="redraw_all()">Show Numbers
-                      <input type="checkbox" id = 'shownums'>
-                      <span class="checkmark"></span>
-                    </label>
-                </div>
-                <div class="col-sm-1"></div>
-            </div>
-            <div class = "row instructions-cont">
-                <div class="col-sm-1"></div>
-                <div class="col-sm-10" id = "instructions" class = "set">
-                    <ol> 
-                        <li>The goal is to make all tiles red.</li>
-                        <li>Click a tile to change each tile in it's row and column to the next color in the rainbow.</li>
-                        <li> Once you've done that, the next level will begin automatically.</li>
-                         <li> Level number indicates the minimum number of clicks to solve (though more can be used).</li>
-                    </ol> <hr>
-                        <h2>Good luck!<h2>
-                    
-                    </label>
-                </div>
-                <div class="col-sm-1"></div>
-            </div>
-
-        </div>
-        <div class = "row content" id = "game">
-            <div class="col-xs-2" id = "col0">
-            </div>
-            <div class="col-xs-2" id = "col1">
-            </div>
-            <div class="col-xs-2" id = "col2">
-            </div>
-            <div class="col-xs-2" id = "col3">
-            </div>
-            <div class="col-xs-2" id = "col4">
-            </div>
-            <div class="col-xs-2" id = "col5">
-            </div>
+            </nav>
         </div>
 
-    <!-- bootstrap javascript -->
-    <!-- <script src="js/bootstrap.min.js"></script> -->
+        <main class="row content" id="game" aria-label="Puzzle board">
+            <div class="col-xs-2" id="col0"></div>
+            <div class="col-xs-2" id="col1"></div>
+            <div class="col-xs-2" id="col2"></div>
+            <div class="col-xs-2" id="col3"></div>
+            <div class="col-xs-2" id="col4"></div>
+            <div class="col-xs-2" id="col5"></div>
+        </main>
 
-    <!-- manages individual grid squares -->
-    <script src="js/utilities.js"></script>
-    <script src="js/click.js"></script>
-    <script src="js/grid_square.js"></script>
-    <script src="js/generate_board.js"></script>
-    <script src="js/move.js"></script>
-    <script src="js/initialize_puzzle.js"></script>
+        <div id="backdrop"></div>
 
+        <section class="popup" id="settings" role="dialog" aria-modal="true" aria-labelledby="settings-title" aria-hidden="true">
+            <h2 id="settings-title" class="sr-only">Settings</h2>
+            <label class="setting" for="starting-level">Starting level</label>
+            <input type="range" min="1" max="10" value="1" step="1" class="slider" id="starting-level">
+            <output id="level-bubble" for="starting-level">1</output>
+
+            <label class="setting" for="volume">Volume</label>
+            <input type="range" min="0" max="0.25" value="0.07" step="0.001" class="slider" id="volume">
+
+            <label class="check">
+                <input type="checkbox" id="show-numbers">
+                <span class="checkmark"></span>
+                Show numbers
+            </label>
+
+            <button type="button" class="button done">Done</button>
+        </section>
+
+        <section class="popup" id="instructions" role="dialog" aria-modal="true" aria-labelledby="instructions-title" aria-hidden="true">
+            <h2 id="instructions-title" class="sr-only">Instructions</h2>
+            <ol>
+                <li>The goal is to make all tiles red.</li>
+                <li>Click a tile to move it, and every tile in its row and column, to the next color in the rainbow.</li>
+                <li>Right-click or long-press a tile to go back one color instead.</li>
+                <li>When every tile is red, the next level begins automatically.</li>
+                <li>The level number is the fewest clicks that solve the puzzle (you can use more).</li>
+                <li>Turn on <em>Show numbers</em> in Settings to see how many steps each tile is from red.</li>
+            </ol>
+            <hr>
+            <p class="good-luck">Good luck!</p>
+            <button type="button" class="button done">Done</button>
+        </section>
+
+        <script src="js/utilities.js"></script>
+        <script src="js/sound.js"></script>
+        <script src="js/grid_square.js"></script>
+        <script src="js/board.js"></script>
+        <script src="js/game.js"></script>
+    </body>
 </html>

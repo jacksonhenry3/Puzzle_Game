@@ -1,119 +1,122 @@
-// var w = window.innerWidth;
-// var h = window.innerHeight;
+"use strict";
 
-// var w = document.getElementById('page').clientWidth;
-// var h = window.innerHeight;
-// var l = Math.min(w,h);
-var iOS = navigator.platform && /iPad|iPhone|iPod/.test(navigator.platform);
+// One tile on the board. `col`/`row` are its position; `colorIndex` indexes COLORS.
+function Tile(col, row, onActivate) {
+	this.col = col;
+	this.row = row;
+	this.colorIndex = 0;
+	this.hAngle = 0;
+	this.vAngle = 0;
+	this.zAngle = 0;
+	this.hFlips = 0;
+	this.vFlips = 0;
 
+	this.element = document.createElement("div");
+	this.element.className = "grid_square";
+	this.element.tabIndex = 0;
+	this.element.setAttribute("role", "button");
+	this.textElement = document.createElement("div");
+	this.element.appendChild(this.textElement);
+	document.getElementById("col" + col).appendChild(this.element);
 
-var l = 600;
-var tilewidth = l/6
-var squarewidth = l/7
-
-
-function square(i,j,color)
-{
-	var self = this
-	self.i = i
-	self.j = j
-	self.color = color
-	self.Hangle = 0
-	self.Vangle = 0
-	self.Zangle = 0
-	self.Hflip_counter = 0
-	self.Vflip_counter = 0
-	self.text_element;
- 
-	self.generate = function()
-	{
-		// create a new div
-		self.element =  document.createElement("div");
-
-		// give it the class grid_square
-		self.element.classList.add("grid_square");
-
-
-
-		// add the element to the page
-		document.getElementById("col"+i).appendChild(self.element);
-
-		// set the background color
-		self.element.style.background = self.color
-
-		// this sets the shadow color becouse box shadow inherits its color from color
-		self.element.style.color = darken(self.color);
-
-		// initializes the elemnt with zero rotation so rotations on click are smooth
-		self.element.style.transform = "perspective(100px) rotateX("+self.Vangle+"deg) rotateY("+self.Hangle+"deg)";	
-	
-		self.text_element = document.createElement("div");
-		self.element.appendChild(self.text_element);
-	}
-
-	self.flip = function(dir,inverse = false)
-	{
-		if (inverse) {
-			inverse = -1
-		}
-		else
-		{
-			inverse = 1
-		}
-
-		// console.log(inverse)
-		current_color_index = colors.indexOf(self.color);
-		new_color_index = ((current_color_index+inverse*1)%6+6)%6
-		new_color = colors[new_color_index]
-		self.color = new_color
-		
-		self.element.style.background = new_color;
-		self.element.style.color = darken(new_color);
-		
-		if (dir == "right")
-			{
-				self.Hflip_counter+=1;
-				if (self.Vflip_counter%2==0) {self.Hangle+=inverse*-180;}
-				else {self.Hangle-=inverse*-180;}
-			}
-		else if (dir == "left")
-			{
-				self.Hflip_counter+=1;
-				if (self.Vflip_counter%2==0) {self.Hangle-=inverse*-180;}
-				else {self.Hangle+=inverse*-180;}
-			}
-		else if (dir == "up") 
-			{
-				self.Vflip_counter+=1;
-				self.Vangle-=inverse*-180;
-			}
-		else if (dir ==  "down") 
-			{
-				self.Vflip_counter+=1;
-				self.Vangle+=inverse*-180;
-			}
-		else
-		{
-				self.Zangle+=360
-		}
-
-		self.redraw()
-		click()
-		
-	}
-
-	self.redraw = function()
-	{
-		color_index = colors.indexOf(self.color);
-		if ( document.getElementById("shownums").checked) {self.text_element.textContent = 5-(color_index)+1}
-		else {self.text_element.textContent = ""}
-		self.text_element.style.transform = "perspective(300px) rotateX("+self.Vangle+"deg) rotateY("+self.Hangle+"deg) rotateZ("+self.Zangle+"deg)";
-		self.element.style.transform = "perspective(300px) rotateX("+self.Vangle+"deg) rotateY("+self.Hangle+"deg) rotateZ("+self.Zangle+"deg)";
-		self.element.style.boxShadow = ((-1)**self.Hflip_counter*.3)+"vmin "+((-1)**self.Vflip_counter*.3)+"vmin 0px 0px";
-	}
-
-	self.generate()
-	self.element.onclick = function(){move(self.i,self.j,"")}
-	self.element.oncontextmenu = function(){move(self.i,self.j,"",inv = true);return false;}
+	this.bindInput(onActivate);
+	this.redraw(false);
 }
 
+// Click/tap = forward; right-click, long-press or Shift+Enter = backward.
+Tile.prototype.bindInput = function (onActivate) {
+	var self = this;
+	var el = this.element;
+	var LONG_PRESS_MS = 450;
+	var pressTimer = null;
+	var longPressed = false;
+
+	function cancelPress() {
+		clearTimeout(pressTimer);
+		pressTimer = null;
+	}
+
+	el.addEventListener("pointerdown", function (e) {
+		longPressed = false;
+		if (e.pointerType !== "touch") { return; }
+		cancelPress();
+		pressTimer = setTimeout(function () {
+			pressTimer = null;
+			longPressed = true;
+			onActivate(self, -1);
+		}, LONG_PRESS_MS);
+	});
+	el.addEventListener("pointerup", cancelPress);
+	el.addEventListener("pointercancel", cancelPress);
+	el.addEventListener("pointerleave", cancelPress);
+
+	el.addEventListener("click", function () {
+		if (longPressed) { longPressed = false; return; }
+		onActivate(self, 1);
+	});
+
+	el.addEventListener("contextmenu", function (e) {
+		e.preventDefault();
+		// Android sends contextmenu on long-press too; don't undo twice.
+		if (longPressed) { return; }
+		onActivate(self, -1);
+	});
+
+	el.addEventListener("keydown", function (e) {
+		if (e.key === "Enter" || e.key === " ") {
+			e.preventDefault();
+			onActivate(self, e.shiftKey ? -1 : 1);
+		}
+	});
+};
+
+// Shift this tile `delta` steps along the rainbow and spin it in direction `dir`.
+// dir is "right", "left", "up", "down", or "" for the tile that was clicked.
+Tile.prototype.step = function (dir, delta, showNumbers) {
+	var flip = delta > 0 ? 180 : -180;
+	this.colorIndex = mod(this.colorIndex + delta, COLORS.length);
+
+	if (dir === "right" || dir === "left") {
+		var sign = (dir === "right" ? -1 : 1) * (this.vFlips % 2 === 0 ? 1 : -1);
+		this.hFlips += 1;
+		this.hAngle += sign * flip;
+	} else if (dir === "up") {
+		this.vFlips += 1;
+		this.vAngle += flip;
+	} else if (dir === "down") {
+		this.vFlips += 1;
+		this.vAngle -= flip;
+	} else {
+		this.zAngle += 360;
+	}
+
+	this.redraw(showNumbers);
+	Sound.click();
+};
+
+// Back to red without a sound, with one spin so the change is visible.
+Tile.prototype.reset = function (showNumbers) {
+	if (this.colorIndex === 0) { return; }
+	this.colorIndex = 0;
+	this.zAngle += 360;
+	this.redraw(showNumbers);
+};
+
+Tile.prototype.redraw = function (showNumbers) {
+	var color = COLORS[this.colorIndex];
+	var clicksToRed = mod(-this.colorIndex, COLORS.length);
+	var transform = "perspective(300px) rotateX(" + this.vAngle + "deg) rotateY(" +
+		this.hAngle + "deg) rotateZ(" + this.zAngle + "deg)";
+
+	this.element.style.background = rgb(color);
+	// The border and shadow use currentColor, so this sets their color.
+	this.element.style.color = darken(color);
+	this.element.style.transform = transform;
+	this.element.style.boxShadow = ((this.hFlips % 2 ? -1 : 1) * 0.3) + "vmin " +
+		((this.vFlips % 2 ? -1 : 1) * 0.3) + "vmin 0px 0px";
+	this.textElement.style.transform = transform;
+	this.textElement.textContent = showNumbers && clicksToRed ? String(clicksToRed) : "";
+	this.element.setAttribute("aria-label", clicksToRed === 0
+		? "Tile solved"
+		: "Tile, " + clicksToRed + " click" + (clicksToRed === 1 ? "" : "s") + " from red");
+};
